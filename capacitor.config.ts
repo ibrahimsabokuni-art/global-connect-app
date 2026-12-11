@@ -6,7 +6,16 @@ const config: CapacitorConfig = {
   webDir: 'www',
   server: {
     url: 'https://web-application-s1qy.bolt.host',
-    cleartext: true
+    cleartext: true,
+    allowNavigation: ['*']
+  },
+  android: {
+    allowMixedContent: true
+  },
+  plugins: {
+    PushNotifications: {
+      presentationOptions: ["badge", "sound", "alert"]
+    }
   }
 };
 
