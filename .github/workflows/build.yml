@@ -17,6 +17,8 @@ jobs:
           java-version: '17'
       - name: Install deps
         run: npm install
+      - name: Build web
+        run: npm run build
       - name: Add Android
         run: npx cap add android || true
       - name: Sync
