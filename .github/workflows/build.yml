@@ -1,10 +1,8 @@
 name: Build APK
-
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,12 +21,6 @@ jobs:
         run: npx cap add android || true
       - name: Sync
         run: npx cap sync android
-      - name: Add Camera Mic Permissions to Manifest
-        run: |
-          MANIFEST=$(find android/app/src/main -name AndroidManifest.xml | head -n 1)
-          echo "Manifest: $MANIFEST"
-          grep -q "android.permission.CAMERA" "$MANIFEST" || sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />|' "$MANIFEST"
-          cat "$MANIFEST"
       - name: Build APK
         run: |
           cd android
