@@ -23,21 +23,12 @@ jobs:
         run: npx cap add android || true
       - name: Sync
         run: npx cap sync android
-      - name: Fix WebView Camera/Mic Permissions
+      - name: Add Camera Mic Permissions to Manifest
         run: |
-          python3 << 'PY'
-          import pathlib, glob
-          files = glob.glob("android/app/src/main/java/**/*.java", recursive=True)
-          for f in files:
-              if "MainActivity" in f:
-                  p = pathlib.Path(f)
-                  t = p.read_text()
-                  if "onPermissionRequest" not in t:
-                      t = t.replace("import com.getcapacitor.BridgeActivity;", "import com.getcapacitor.BridgeActivity;\nimport android.webkit.PermissionRequest;")
-                      t = t.replace("public class MainActivity extends BridgeActivity {", "public class MainActivity extends BridgeActivity {\n  public void onPermissionRequest(PermissionRequest request) { request.grant(request.getResources()); }")
-                      p.write_text(t)
-                      print("patched", f)
-          PY
+          MANIFEST=$(find android/app/src/main -name AndroidManifest.xml | head -n 1)
+          echo "Manifest: $MANIFEST"
+          grep -q "android.permission.CAMERA" "$MANIFEST" || sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />|' "$MANIFEST"
+          cat "$MANIFEST"
       - name: Build APK
         run: |
           cd android
