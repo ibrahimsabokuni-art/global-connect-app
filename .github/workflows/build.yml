@@ -15,18 +15,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install deps
-        run: npm install || npm install --legacy-peer-deps || true
-      - name: Add Android FIRST
-        run: npx cap add android || true
-      - name: Build Original Face
+      - name: Install Capacitor
+        run: npm install
+      - name: Create Simple www
         run: |
-          ls -la
-          cat package.json
-          npx vite build || npm run build || echo "vite build done"
-          ls -la dist/ || ls -la www/ || true
-          if [ -d "dist" ]; then rm -rf www; cp -r dist www; fi
-          ls www/index.html
+          mkdir -p www
+          echo "<html><body>Loading Global Connect...</body></html>" > www/index.html
+      - name: Add Android
+        run: npx cap add android || true
       - name: Add Permissions
         run: |
           python3 -c "
@@ -37,7 +33,7 @@ jobs:
               t = t.replace('android.permission.INTERNET', 'android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.CAMERA\" />\n    <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />\n    <uses-permission android:name=\"android.permission.READ_CONTACTS')
               p.write_text(t)
           "
-      - name: Sync
+      - name: Sync Web Link
         run: npx cap sync android
       - name: Build APK
         run: |
