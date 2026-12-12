@@ -17,27 +17,26 @@ jobs:
           java-version: '17'
       - name: Install deps
         run: npm install
-      - name: FORCE Local Config
+      - name: FULL RESTORE - Original Face + Web
         run: |
-          cat > capacitor.config.ts << 'TS'
-          import type { CapacitorConfig } from '@capacitor/cli';
-          const config: CapacitorConfig = {
-            appId: 'com.globalconnect.app',
-            appName: 'Global Connect',
-            webDir: 'www',
-            server: { androidScheme: 'https' }
-          };
-          export default config;
-          TS
-      - name: Build PRO App - Video Audio Live Friends
+          echo "Restoring original face..."
+          ls -la
+          cat package.json
+          # Build original Bolt web exactly as Bolt built it
+          npm run build
+          echo "=== dist / www ==="
+          ls -la dist/ || ls -la www/ || ls -la build/ || true
+          # Make sure webDir is correct for web + APK
+          if [ -d "dist" ]; then rm -rf www; cp -r dist www; fi
+          ls www/index.html
+          echo "Face restored - original index.html kept"
+      - name: Restore Original Config - Do NOT Overwrite
         run: |
-          mkdir -p www
-          cat > www/index.html << 'HTML'
-          <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Global Connect</title><style>*{box-sizing:border-box}body{margin:0;font-family:sans-serif;background:#f1f5f9}.top{background:#16a34a;color:white;padding:18px 16px 14px;display:flex;justify-content:space-between;align-items:center}.top b{font-size:22px}.top span{background:white;color:#16a34a;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:bold}.tabs{display:flex;background:white;padding:10px;gap:8px}.tabs button{flex:1;padding:12px;border:none;border-radius:10px;background:#e2e8f0;font-weight:bold}.tabs button.active{background:#16a34a;color:white}.card{background:white;margin:12px;border-radius:16px;padding:16px;box-shadow:0 2px 8px #0001}.btn{width:100%;padding:15px;margin:8px 0;border:none;border-radius:12px;font-size:17px;font-weight:bold;color:white;background:#16a34a}.btn2{background:#0ea5e9}.btn3{background:#f59e0b}input{width:100%;padding:13px;border-radius:10px;border:1px solid #ddd;margin:8px 0}</style></head><body><div class="top"><b>🌍 Global Connect</b><span>● Online</span></div><div class="tabs"><button class="active" onclick="show('home',this)">Home</button><button onclick="show('calls',this)">Calls</button><button onclick="show('live',this)">🔴 Live</button><button onclick="show('friends',this)">Friends</button></div><div id="home"><div class="card"><h3>Welcome back 👋</h3><p>Connect with friends around the world - Video, Audio & Live.</p><input id="myname" placeholder="Your name e.g. Ibrahim"><input id="room" placeholder="Room name" value="globalconnect123"></div><div class="card"><button class="btn" onclick="startCall('video')">📹 Start Video Call</button><button class="btn btn2" onclick="startCall('audio')">🎙️ Start Audio Call</button><button class="btn btn3" onclick="invite()">👥 Invite Friends from Contacts</button><p id="msg" style="text-align:center;color:#333"></p></div></div><div id="calls" style="display:none"><div class="card"><h3>Recent Calls</h3><p>📹 Ibrahim - Video - 2 min ago</p><p>🎙️ Aisha - Audio - 1 hr ago</p></div></div><div id="live" style="display:none"><div class="card"><h3>🔴 Go Live</h3><p>Go live to your friends and the world.</p><button class="btn" style="background:#ef4444" onclick="startCall('video')">🔴 Start Live Now</button></div></div><div id="friends" style="display:none"><div class="card"><h3>Find Friends</h3><p>Find people from your phone contacts.</p><button class="btn" onclick="invite()">👥 Find Friends in Contacts</button><p>Share room: <b>globalconnect123</b></p></div></div><script>function show(id,el){['home','calls','live','friends'].forEach(x=>document.getElementById(x).style.display=x==id?'block':'none');document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));el.classList.add('active');}function startCall(type){let r=document.getElementById('room').value||'globalconnect123';let n=document.getElementById('myname').value||'Guest';let cfg='#config.prejoinPageEnabled=false&config.disableDeepLinking=true';if(type=='audio')cfg+='&config.startWithVideoMuted=true';let url='https://meet.jit.si/'+r+cfg+'&userInfo.displayName='+encodeURIComponent(n);window.open(url,'_system');document.getElementById('msg').innerText='Opening Video in Browser... Room: '+r;}async function invite(){try{if(navigator.share){await navigator.share({title:'Global Connect',text:'Join me on Global Connect - Room: globalconnect123',url:'https://meet.jit.si/globalconnect123'});}else{document.getElementById('msg').innerText='Room: globalconnect123 - Tell friends to enter same room name';}}catch(e){document.getElementById('msg').innerText='Room: globalconnect123 - Tell friends to enter same room name';}}</script></body></html>
-          HTML
+          cat capacitor.config.ts
+          echo "Keeping your original config - face stays"
       - name: Add Android
         run: npx cap add android || true
-      - name: Add Permissions
+      - name: Add Permissions Only
         run: |
           python3 -c "
           import pathlib
