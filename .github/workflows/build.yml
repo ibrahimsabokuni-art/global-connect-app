@@ -17,33 +17,36 @@ jobs:
           java-version: '17'
       - name: Install deps
         run: npm install
-      - name: Build Local App with Real Video Call
+      - name: FORCE Local Config - Kill Bolt Cloud
+        run: |
+          cat > capacitor.config.ts << 'TS'
+          import type { CapacitorConfig } from '@capacitor/cli';
+          const config: CapacitorConfig = {
+            appId: 'com.globalconnect.app',
+            appName: 'Global Connect',
+            webDir: 'www',
+            server: { androidScheme: 'https' }
+          };
+          export default config;
+          TS
+      - name: Build Local App
         run: |
           mkdir -p www
           cat > www/index.html << 'HTML'
-          <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Global Connect</title><style>body{font-family:sans-serif;text-align:center;padding:20px;background:#0f172a;color:white}button{width:100%;padding:16px;margin:10px 0;border-radius:12px;border:none;font-size:18px;background:#22c55e;color:white}input{width:100%;padding:14px;border-radius:10px;border:none;margin:10px 0}iframe{width:100%;height:500px;border:none;border-radius:12px;display:none;background:white}</style></head><body><h1>🌍 Global Connect</h1><p>Store - Real App</p><input id="room" placeholder="Enter Room Name e.g. myroom123" value="globalconnect123"><button onclick="startVideo()">📹 Start Video Call</button><button onclick="startAudio()">🎙️ Start Audio Call</button><button onclick="findFriends()">👥 Find Friends from Contacts</button><button onclick="openStore()">🛍️ Open Store</button><iframe id="meet" allow="camera; microphone; fullscreen; display-capture"></iframe><p id="msg"></p><script>function startVideo(){let r=document.getElementById('room').value||'globalconnect123';let f=document.getElementById('meet');f.style.display='block';f.src='https://meet.jit.si/'+r;document.getElementById('msg').innerText='Video Call Started - Share room name: '+r+' with your friend';}function startAudio(){let r=document.getElementById('room').value||'globalconnect123';let f=document.getElementById('meet');f.style.display='block';f.src='https://meet.jit.si/'+r+'#config.startWithVideoMuted=true';document.getElementById('msg').innerText='Audio Call Started - Room: '+r;}async function findFriends(){try{if(navigator.contacts&&navigator.contacts.select){let c=await navigator.contacts.select(['name','tel'],{multiple:true});document.getElementById('msg').innerText='Found '+c.length+' contacts: '+c.map(x=>x.name).join(', ');}else{document.getElementById('msg').innerText='Contacts: Please allow contacts permission, then try again. On Android, use Share to invite friends.';}}catch(e){document.getElementById('msg').innerText='Tap Allow for Contacts to find friends.';}}function openStore(){window.location.href='https://global-connect-apk-s-zd94.bolt.host';}</script></body></html>
+          <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Global Connect</title><style>body{font-family:sans-serif;text-align:center;padding:20px;background:#0f172a;color:white}button{width:100%;padding:16px;margin:10px 0;border-radius:12px;border:none;font-size:18px;background:#22c55e;color:white}input{width:100%;padding:14px;border-radius:10px;border:none;margin:10px 0}iframe{width:100%;height:520px;border:none;border-radius:12px;display:none;background:white}</style></head><body><h1>🌍 Global Connect v2</h1><p>Real Video - No Bolt Cloud</p><input id="room" placeholder="Room e.g. myroom123" value="globalconnect123"><button onclick="startVideo()">📹 Video Call</button><button onclick="startAudio()">🎙️ Audio Call</button><button onclick="findFriends()">👥 Find Friends</button><iframe id="meet" allow="camera; microphone; fullscreen; display-capture"></iframe><p id="msg"></p><script>function startVideo(){let r=document.getElementById('room').value||'globalconnect123';let f=document.getElementById('meet');f.style.display='block';f.src='https://meet.jit.si/'+r;document.getElementById('msg').innerText='Video Started - Room: '+r;}function startAudio(){let r=document.getElementById('room').value||'globalconnect123';let f=document.getElementById('meet');f.style.display='block';f.src='https://meet.jit.si/'+r+'#config.startWithVideoMuted=true';document.getElementById('msg').innerText='Audio Started - Room: '+r;}async function findFriends(){try{if(navigator.contacts&&navigator.contacts.select){let c=await navigator.contacts.select(['name','tel'],{multiple:true});document.getElementById('msg').innerText='Found '+c.length+' contacts';}else{document.getElementById('msg').innerText='Contacts - Use Share to invite friends';}}catch(e){document.getElementById('msg').innerText='Allow Contacts, then try again';}}</script></body></html>
           HTML
-          ls www
       - name: Add Android
         run: npx cap add android || true
-      - name: Fix Config to Local + Permissions
+      - name: Add Permissions
         run: |
           python3 -c "
-          import pathlib, json
-          p = pathlib.Path('capacitor.config.ts')
-          t = p.read_text() if p.exists() else ''
-          # remove server.url so it loads local www, not Bolt cloud
-          import re
-          t = re.sub(r'server:\s*\{[^}]*\}', 'server: { androidScheme: \"https\" }', t)
-          p.write_text(t)
-          print(p.read_text()[:1000])
+          import pathlib
           m = pathlib.Path('android/app/src/main/AndroidManifest.xml')
-          mt = m.read_text()
+          t = m.read_text()
           perms = '    <uses-permission android:name=\"android.permission.CAMERA\" />\n    <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />\n    <uses-permission android:name=\"android.permission.READ_CONTACTS\" />\n'
-          if 'CAMERA' not in mt:
-              mt = mt.replace('<uses-permission android:name=\"android.permission.INTERNET\" />', '<uses-permission android:name=\"android.permission.INTERNET\" />\n' + perms)
-              m.write_text(mt)
-          print('fixed config + permissions')
+          if 'CAMERA' not in t:
+              t = t.replace('<uses-permission android:name=\"android.permission.INTERNET\" />', '<uses-permission android:name=\"android.permission.INTERNET\" />\n' + perms)
+              m.write_text(t)
           "
       - name: Sync
         run: npx cap sync android
