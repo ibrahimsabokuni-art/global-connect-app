@@ -22,18 +22,12 @@ jobs:
           echo "Restoring original face..."
           ls -la
           cat package.json
-          # Build original Bolt web exactly as Bolt built it
           npm run build
-          echo "=== dist / www ==="
           ls -la dist/ || ls -la www/ || ls -la build/ || true
-          # Make sure webDir is correct for web + APK
           if [ -d "dist" ]; then rm -rf www; cp -r dist www; fi
           ls www/index.html
-          echo "Face restored - original index.html kept"
-      - name: Restore Original Config - Do NOT Overwrite
-        run: |
-          cat capacitor.config.ts
-          echo "Keeping your original config - face stays"
+      - name: Restore Original Config
+        run: cat capacitor.config.ts
       - name: Add Android
         run: npx cap add android || true
       - name: Add Permissions Only
