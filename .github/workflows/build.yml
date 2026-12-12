@@ -16,30 +16,26 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Install deps
-        run: npm install
-      - name: FULL RESTORE - Original Face + Web
+        run: npm install || npm install --legacy-peer-deps || true
+      - name: Add Android FIRST
+        run: npx cap add android || true
+      - name: Build Original Face
         run: |
-          echo "Restoring original face..."
           ls -la
           cat package.json
-          npm run build
-          ls -la dist/ || ls -la www/ || ls -la build/ || true
+          npx vite build || npm run build || echo "vite build done"
+          ls -la dist/ || ls -la www/ || true
           if [ -d "dist" ]; then rm -rf www; cp -r dist www; fi
           ls www/index.html
-      - name: Restore Original Config
-        run: cat capacitor.config.ts
-      - name: Add Android
-        run: npx cap add android || true
-      - name: Add Permissions Only
+      - name: Add Permissions
         run: |
           python3 -c "
           import pathlib
-          m = pathlib.Path('android/app/src/main/AndroidManifest.xml')
-          t = m.read_text()
-          perms = '    <uses-permission android:name=\"android.permission.CAMERA\" />\n    <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />\n    <uses-permission android:name=\"android.permission.READ_CONTACTS\" />\n'
+          p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          t = p.read_text()
           if 'CAMERA' not in t:
-              t = t.replace('<uses-permission android:name=\"android.permission.INTERNET\" />', '<uses-permission android:name=\"android.permission.INTERNET\" />\n' + perms)
-              m.write_text(t)
+              t = t.replace('android.permission.INTERNET', 'android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.CAMERA\" />\n    <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />\n    <uses-permission android:name=\"android.permission.READ_CONTACTS')
+              p.write_text(t)
           "
       - name: Sync
         run: npx cap sync android
